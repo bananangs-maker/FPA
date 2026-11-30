@@ -4,9 +4,13 @@ let decisionAnomalyBasis='mom',decisionAnomalyReference='',decisionAnomalyChange
 function decisionScope(period='all'){return {site:siteFilter,product:productFilter,months:period==='all'?chatAllMonths():[Number(period)]};}
 function decisionSignature(...values){return JSON.stringify(values);}
 function decisionStudio(){
- const tabs=[['bridge','손익 증감'],['bep','손익분기점'],['sensitivity','민감도 분석'],['forecast','실적·전망'],['goal','목표 역산'],['scenarios','CASE 비교'],['anomaly','변동 감지'],['report','경영진 보고']];
+ const mainTabs=[['bridge','손익 증감'],['sensitivity','민감도 분석'],['report','경영진 보고']];
+ const betaTabs=[['bep','손익분기점'],['forecast','실적·전망'],['goal','목표 역산'],['scenarios','CASE 비교'],['anomaly','변동 감지']];
+ const tabGroup=(tabs,beta)=>'<div role="presentation" class="decision-tab-group'+(beta?' beta-group':'')+'">'+tabs.map(([key,label])=>
+  '<button type="button" role="tab" aria-selected="'+(decisionTab===key)+'" class="'+(decisionTab===key?'active':'')+'" onclick="decisionTab=\''+key+'\';render()">'+label+(beta?' <span class="decision-beta">beta</span>':'')+'</button>'
+ ).join('')+'</div>';
  return '<div class="decision-studio"><div class="decision-intro"><strong>경영 분석 스튜디오</strong><p>현재 CASE의 실제 입력을 기반으로 분석합니다. 손익을 분석하고 마감 실적과 잔여월 계획으로 전망을 만들 수 있습니다.</p></div>'+
- '<div class="decision-tabs" role="tablist" aria-label="경영 분석 기능">'+tabs.map(([key,label])=>'<button type="button" role="tab" aria-selected="'+(decisionTab===key)+'" class="'+(decisionTab===key?'active':'')+'" onclick="decisionTab=\''+key+'\';render()">'+label+'</button>').join('')+'</div>'+
+ '<div class="decision-tabs" role="tablist" aria-label="경영 분석 기능">'+tabGroup(mainTabs,false)+tabGroup(betaTabs,true)+'</div>'+
  (decisionTab==='bridge'?decisionBridgeScreen():decisionTab==='bep'?decisionBepScreen():decisionTab==='sensitivity'?decisionSensitivityScreen():decisionTab==='forecast'?forecastToolsMarkup():decisionTab==='goal'?decisionGoalScreen():decisionTab==='scenarios'?decisionComparisonScreen():decisionTab==='report'?decisionReportScreen():decisionAnomalyScreen())+'</div>';
 }
 function decisionBridgeScreen(){

@@ -116,7 +116,10 @@ dialog.analysis-dialog{width:min(1120px,94vw)}.analysis-dialog .sensitivity-tabl
 .decision-intro>strong{font-size:16px;font-weight:700;color:var(--ink)}
 .decision-intro p{font-size:12px;color:var(--muted);margin:4px 0}
 .decision-tabs{display:flex;gap:18px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 19px}
-.decision-tabs button{font-size:13px;font-weight:550;border:0;border-radius:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);padding:9px 3px 12px;box-shadow:none}
+.decision-tab-group{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;min-width:0}
+.decision-tab-group.beta-group{margin-inline-start:auto;justify-content:flex-end}
+.decision-beta{display:inline-block;vertical-align:middle;margin-inline-start:2px;padding:1px 5px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-size:10px;font-weight:600;line-height:1.3}
+.decision-tabs button{white-space:nowrap;font-size:13px;font-weight:550;border:0;border-radius:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);padding:9px 3px 12px;box-shadow:none}
 .decision-tabs button:hover{background:transparent;color:var(--ink)}
 .decision-tabs button.active{background:transparent;color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
 html[data-theme=dark] .decision-tabs button,html[data-theme=dark] .decision-tabs button:hover{background:transparent}
@@ -1002,9 +1005,13 @@ let decisionAnomalyBasis='mom',decisionAnomalyReference='',decisionAnomalyChange
 function decisionScope(period='all'){return {site:siteFilter,product:productFilter,months:period==='all'?chatAllMonths():[Number(period)]};}
 function decisionSignature(...values){return JSON.stringify(values);}
 function decisionStudio(){
- const tabs=[['bridge','손익 증감'],['bep','손익분기점'],['sensitivity','민감도 분석'],['forecast','실적·전망'],['goal','목표 역산'],['scenarios','CASE 비교'],['anomaly','변동 감지'],['report','경영진 보고']];
+ const mainTabs=[['bridge','손익 증감'],['sensitivity','민감도 분석'],['report','경영진 보고']];
+ const betaTabs=[['bep','손익분기점'],['forecast','실적·전망'],['goal','목표 역산'],['scenarios','CASE 비교'],['anomaly','변동 감지']];
+ const tabGroup=(tabs,beta)=>'<div role="presentation" class="decision-tab-group'+(beta?' beta-group':'')+'">'+tabs.map(([key,label])=>
+  '<button type="button" role="tab" aria-selected="'+(decisionTab===key)+'" class="'+(decisionTab===key?'active':'')+'" onclick="decisionTab=\''+key+'\';render()">'+label+(beta?' <span class="decision-beta">beta</span>':'')+'</button>'
+ ).join('')+'</div>';
  return '<div class="decision-studio"><div class="decision-intro"><strong>경영 분석 스튜디오</strong><p>현재 CASE의 실제 입력을 기반으로 분석합니다. 손익을 분석하고 마감 실적과 잔여월 계획으로 전망을 만들 수 있습니다.</p></div>'+
- '<div class="decision-tabs" role="tablist" aria-label="경영 분석 기능">'+tabs.map(([key,label])=>'<button type="button" role="tab" aria-selected="'+(decisionTab===key)+'" class="'+(decisionTab===key?'active':'')+'" onclick="decisionTab=\''+key+'\';render()">'+label+'</button>').join('')+'</div>'+
+ '<div class="decision-tabs" role="tablist" aria-label="경영 분석 기능">'+tabGroup(mainTabs,false)+tabGroup(betaTabs,true)+'</div>'+
  (decisionTab==='bridge'?decisionBridgeScreen():decisionTab==='bep'?decisionBepScreen():decisionTab==='sensitivity'?decisionSensitivityScreen():decisionTab==='forecast'?forecastToolsMarkup():decisionTab==='goal'?decisionGoalScreen():decisionTab==='scenarios'?decisionComparisonScreen():decisionTab==='report'?decisionReportScreen():decisionAnomalyScreen())+'</div>';
 }
 function decisionBridgeScreen(){
