@@ -65,19 +65,20 @@ function buildScenarioComparison(cases,scope,baseCase){
  });
  return {year,scope:clone(scope),cases:result};
 }
-let decisionSensitivityMode='single',decisionSensitivityAxis='rawPrice',decisionSensitivitySteps='-10,-5,0,5,10',decisionSensitivityRate=10,decisionSensitivityMetric='op',decisionSensitivityPeriod='all',decisionSensitivityAnnual=true,decisionSensitivityPreview=null;
+let decisionSensitivityMode='cross',decisionSensitivityAxis='rawPrice',decisionSensitivitySteps='-10,-5,0,5,10',decisionSensitivityRate=10,decisionSensitivityMetric='op',decisionSensitivityPeriod='all',decisionSensitivityAnnual=true,decisionSensitivityPreview=null;
 function decisionSensitivityScreen(){
+ const modeSelector='<label class="field">분석 유형<select aria-label="민감도 분석 유형" onchange="decisionSensitivityMode=this.value;decisionSensitivityPreview=null;render()">'+option('cross','두 변수 교차 분석',decisionSensitivityMode==='cross')+option('single','단일 변수',decisionSensitivityMode==='single')+option('tornado','토네이도',decisionSensitivityMode==='tornado')+'</select></label>';
+ if(decisionSensitivityMode==='cross')return panel('민감도 분석','<div class="decision-controls">'+modeSelector+'</div>'+crossSensitivityMarkup());
  const c=active(),scope=decisionAdjustableScope(decisionSensitivityPeriod);
  const key=decisionSignature(c,scope,decisionSensitivityMode,decisionSensitivityAxis,decisionSensitivitySteps,decisionSensitivityRate,decisionSensitivityMetric,decisionSensitivityAnnual);
  const result=decisionSensitivityPreview?.key===key?decisionSensitivityPreview.result:null;
- let markup='<div class="decision-controls">'+
- '<label class="field">분석 유형<select aria-label="민감도 분석 유형" onchange="decisionSensitivityMode=this.value;decisionSensitivityPreview=null;render()">'+option('single','단일 변수',decisionSensitivityMode==='single')+option('tornado','토네이도',decisionSensitivityMode==='tornado')+'</select></label>'+
+ let markup='<div class="decision-controls">'+modeSelector+
  (decisionSensitivityMode==='single'?'<label class="field">변동 변수<select aria-label="단일 민감도 변수" onchange="decisionSensitivityAxis=this.value;decisionSensitivityPreview=null;render()">'+Object.entries(SENSITIVITY_AXES).map(([k,v])=>option(k,v.label,k===decisionSensitivityAxis)).join('')+'</select></label>':'')+
  '<label class="field">결과 지표<select aria-label="민감도 결과 지표" onchange="decisionSensitivityMetric=this.value;decisionSensitivityPreview=null;render()">'+Object.entries(DECISION_OUTPUT_METRICS).map(([k,v])=>option(k,v,k===decisionSensitivityMetric)).join('')+'</select></label>'+
  '<label class="field">조정 기간<select aria-label="민감도 조정 월" onchange="decisionSensitivityPeriod=this.value;decisionSensitivityPreview=null;render()">'+option('all','1~12월 (마감 제외)',decisionSensitivityPeriod==='all')+Array.from({length:12},(_,i)=>option(i+1,(i+1)+'월',decisionSensitivityPeriod===String(i+1))).join('')+'</select></label>'+
  '<label class="field">결과 기간<select aria-label="민감도 결과 기간" onchange="decisionSensitivityAnnual=this.value===\'year\';decisionSensitivityPreview=null;render()">'+option('year','연간 1~12월',decisionSensitivityAnnual)+option('scope','조정 기간만',!decisionSensitivityAnnual)+'</select></label>'+
  (decisionSensitivityMode==='single'?'<label class="field">증감률 단계 (%)<input type="text" aria-label="단일 민감도 증감률 단계" value="'+esc(decisionSensitivitySteps)+'" onchange="decisionSensitivitySteps=this.value;decisionSensitivityPreview=null;render()"></label>':'<label class="field">비교 증감률 ±%<input type="number" min="0.5" max="90" step="0.5" aria-label="토네이도 증감 범위" value="'+decisionSensitivityRate+'" onchange="decisionSensitivityRate=Number(this.value);decisionSensitivityPreview=null;render()"></label>')+
- '</div><div class="decision-commands"><button type="button" class="ghost" onclick="openSensitivity()">두 변수 교차 분석</button><button type="button" class="primary" onclick="decisionRunSensitivity()">분석 실행</button></div>';
+ '</div><div class="decision-commands"><button type="button" class="primary" onclick="decisionRunSensitivity()">분석 실행</button></div>';
  if(!result)return panel('민감도 분석',markup+'<p class="hint">기존 당월 원가·판관비 배부 엔진으로 결과를 매번 계산합니다. 단일 분석에는 0%를 포함한 3~9개 증감률을, 토네이도에는 동일한 ±% 가정을 적용합니다.</p>');
  const metric=result.metric;
  if(result.cells){
