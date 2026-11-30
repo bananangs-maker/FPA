@@ -13,6 +13,17 @@ html[data-theme=dark] .decision-tabs button.active{color:var(--blue);border-colo
 .decision-controls .field{min-width:0;font-size:12px}
 .decision-controls select,.decision-controls input{width:100%;min-width:0}
 .decision-commands{display:flex;justify-content:flex-end;gap:8px;padding:0 20px 20px}
+.cross-sensitivity{display:grid;gap:16px;padding:0 20px 20px}
+.cross-sensitivity .decision-controls,.decision-studio .cross-sensitivity .hint{padding:0}
+.cross-sensitivity p{margin:0}
+.cross-sensitivity-scope{color:var(--muted);font-size:12px}
+.cross-sensitivity-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 16px;padding-top:14px;border-top:1px solid var(--line)}
+.cross-sensitivity-actions>div{flex:1 1 280px;min-width:0}
+.cross-sensitivity-actions .hint{margin-top:4px}
+.cross-sensitivity-actions button{flex:none}
+.cross-sensitivity-result{display:grid;gap:10px;min-width:0}
+.cross-sensitivity-result:empty{display:none}
+.cross-sensitivity-result button{justify-self:end}
 .decision-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 20px 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .decision-summary>div{padding:14px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .decision-summary>div+div{border-left:1px solid var(--line)}
