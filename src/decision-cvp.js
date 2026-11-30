@@ -62,7 +62,7 @@ function decisionCvpScreen(){
  let items;try{items=cvpSourceProducts(c,scope);}catch(e){return panel('명시적 원가행태 CVP','<p class="decision-notice">'+esc(e.message)+'</p>');}
  const key=decisionSignature(c,scope,decisionCvpCosts,decisionCvpFixed,decisionCvpDA,decisionCvpAmountUnit,decisionCvpAllocation);
  const result=decisionCvpPreview?.key===key?decisionCvpPreview.result:null;
- let ui='<p class="decision-footnote">원가행태를 임의로 추정하지 않습니다. 변동비는 판매된 제품 1kg당 원가(변동 제조원가 및 변동 판관비 포함)를 직접 입력하고, 분석 기간의 공통·개별 고정비 합계를 별도로 입력합니다. 제품 믹스는 현재 판매량 구성비로 고정합니다. 이 가정은 원본 P&L의 제조원가·재고이월 계산을 변경하지 않습니다.</p>'+
+ let ui='<p class="decision-footnote">원가행태를 임의로 추정하지 않습니다. 변동비는 판매된 제품 1kg당 원가(변동 제조원가 및 변동 판관비 포함)를 직접 입력하고, 분석 기간의 공통·개별 고정비 합계를 별도로 입력합니다. 제품 믹스는 현재 판매량 구성비로 고정합니다. 이 가정은 원본 P&L의 당월 제조원가 계산을 변경하지 않습니다.</p>'+
  '<div class="decision-controls"><label class="field">분석 기간<select onchange="decisionCvpPeriod=this.value;decisionCvpPreview=null;render()">'+option('all','연간 1~12월',decisionCvpPeriod==='all')+Array.from({length:12},(_,i)=>option(i+1,(i+1)+'월',decisionCvpPeriod===String(i+1))).join('')+'</select></label>'+
  '<label class="field">고정비·감가 입력 단위<select onchange="decisionCvpAmountUnit=this.value;decisionCvpPreview=null;render()">'+[['1','원'],['1000000','백만원'],['100000000','억원']].map(([k,v])=>option(k,v,k===decisionCvpAmountUnit)).join('')+'</select></label>'+
  '<label class="field">기간 고정비 (OP 포함)<input type="number" step="any" min="0" value="'+esc(decisionCvpFixed)+'" placeholder="실제 금액 입력" aria-label="고정비" onchange="decisionCvpFixed=this.value;decisionCvpPreview=null;render()"></label>'+
@@ -84,7 +84,7 @@ function decisionCvpScreen(){
    ['CVP - 기존 모델 영업이익 차이',fmt(result.reconciliation/unit,2)+' '+unitLabel()]
   ])+decisionCvpChart(result)+
   '<div class="decision-details">'+safeTable(['제품','판매 구성비','공헌이익/kg','배부 고정비','제품별 BEP 판매량'],result.products.map(p=>[p.name,percent(p.weight),fmt(p.cmUnit,2)+'원',p.allocatedFixed===null?'배부 안 함':fmt(p.allocatedFixed/unit,2)+' '+unitLabel(),p.opBepQty===null?'산출 불가 · 배부 없음 또는 CM≤0':fmt(p.opBepQty,2)+'kg']))+'</div>'+
-  '<p class="decision-footnote">고정비 배부는 사용자 선택에 의한 분석용 가정이며 실제 장부의 배부 기준이 아닙니다. CVP 영업이익과 기존 손익 엔진의 차이를 반드시 검토하세요. 생산·재고 이월, 비용 인식 시점 및 원가행태가 다르면 두 값이 일치하지 않을 수 있습니다. 생산량과 판매량은 별개의 실제 입력값으로 유지됩니다.</p>';
+  '<p class="decision-footnote">고정비 배부는 사용자 선택에 의한 분석용 가정이며 실제 장부의 배부 기준이 아닙니다. CVP 영업이익과 기존 손익 엔진의 차이를 반드시 검토하세요. 생산량·판매량 차이와 원가행태 가정가 다르면 두 값이 일치하지 않을 수 있습니다. 생산량과 판매량은 별개의 실제 입력값으로 유지됩니다.</p>';
  }
  return panel('원가행태 명시형 손익분기점 · CVP',ui);
 }

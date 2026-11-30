@@ -1,5 +1,5 @@
 // Quality 1.18: local-only checkpoints and guarded restore. No external requests.
-// The canonical workspace JSON remains format VERSION=3, unchanged.
+// Current and historical workspace inputs use schema VERSION; legacy snapshots migrate in memory.
 const QUALITY_HISTORY_SUFFIX='-quality-history-v1';
 const QUALITY_RESTORE_SUFFIX='-before-replacement-v1';
 const QUALITY_INTERVAL_MS=20*60*1000;
@@ -150,7 +150,7 @@ function qualityChangeRows(before,after,limit=15){
 function qualityCompareVersion(id){
  const entry=qualityReadHistory().find(v=>v.id===id);
  if(!entry)throw Error('선택한 이력이 없습니다.');
- const before=JSON.parse(entry.raw);
+ const before=JSON.parse(entry.raw);migrateSites(before);migrateInventoryState(before);
  if(!validateState(before))throw Error('이력에 저장된 데이터 형식이 잘못됐습니다.');
  const diff=qualityChangeRows(before,state);
  const old=entry.finance?.caseId?before.cases.find(c=>c.id===entry.finance.caseId):null;
@@ -207,7 +207,7 @@ function qualityRestorePrompt(id){
 function qualityRestoreVersion(id){
  const entry=qualityReadHistory().find(x=>x.id===id);
  if(!entry)throw Error('복원할 버전이 없습니다.');
- const restored=JSON.parse(entry.raw);
+ const restored=JSON.parse(entry.raw);migrateSites(restored);migrateInventoryState(restored);
  if(!validateState(restored))throw Error('복원 버전의 데이터 구조가 유효하지 않습니다.');
  if(saveBlocked)throw Error('현재 데이터 복구 차단 상태를 먼저 해결해야 합니다.');
  qualitySafeBeforeReplacement();

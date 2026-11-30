@@ -43,7 +43,7 @@ function buildExecutiveReport(c,scope,reference=null,peers=[]){
   insights.push('비교 가능한 같은 연도 기준 CASE가 없어 기준 대비 증감 원인은 작성하지 않음');
  }
  if(missing.length)insights.push('미입력 월은 실제 0으로 가정하지 않았으며, 연간 전망 완결성 검토가 필요');
- if(model.warnings.length)insights.push('재고·배부·입력 검산 경고가 남아 있어 수치 확정 전 확인 필요');
+ if(model.warnings.length)insights.push('원가·배부·입력 검산 경고가 남아 있어 수치 확정 전 확인 필요');
  return {year:c.year,label:c.scenario+' / '+c.name,kind:c.kind,scope:clone(scope),totals,monthly,quarters,scenarios,refValues,bridge,insights:insights.slice(0,4),risks:issues.slice(0,4),missing,warningCount:model.warnings.length,sourceId:c.id};
 }
 function executiveMonthlyChart(report){

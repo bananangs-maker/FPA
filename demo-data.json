@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "active": "demo-base-2027",
   "cases": [
     {
@@ -22,34 +22,22 @@
         {
           "id": "demo-product-a100",
           "name": "수성 아크릴 바인더 A100",
-          "site": "데모 배합공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-a200",
           "name": "수성 코팅 보조제 A200",
-          "site": "데모 배합공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-b100",
           "name": "산업용 세정 베이스 B100",
-          "site": "데모 반응공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 반응공장"
         },
         {
           "id": "demo-product-b200",
           "name": "수지 분산 첨가제 B200",
-          "site": "데모 반응공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 반응공장"
         }
       ],
       "rows": [
@@ -10097,7 +10085,8 @@
       "isLocked": false,
       "isDemo": true,
       "demoSetId": "chemical-v1",
-      "demoTemplateId": "demo-base-2027"
+      "demoTemplateId": "demo-base-2027",
+      "costModel": "monthly-incurred"
     },
     {
       "id": "demo-cost-2027",
@@ -10119,34 +10108,22 @@
         {
           "id": "demo-product-a100",
           "name": "수성 아크릴 바인더 A100",
-          "site": "데모 배합공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-a200",
           "name": "수성 코팅 보조제 A200",
-          "site": "데모 배합공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-b100",
           "name": "산업용 세정 베이스 B100",
-          "site": "데모 반응공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 반응공장"
         },
         {
           "id": "demo-product-b200",
           "name": "수지 분산 첨가제 B200",
-          "site": "데모 반응공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 반응공장"
         }
       ],
       "rows": [
@@ -21524,7 +21501,8 @@
       ],
       "isDemo": true,
       "demoSetId": "chemical-v1",
-      "demoTemplateId": "demo-cost-2027"
+      "demoTemplateId": "demo-cost-2027",
+      "costModel": "monthly-incurred"
     },
     {
       "id": "demo-improve-2027",
@@ -21546,34 +21524,22 @@
         {
           "id": "demo-product-a100",
           "name": "수성 아크릴 바인더 A100",
-          "site": "데모 배합공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-a200",
           "name": "수성 코팅 보조제 A200",
-          "site": "데모 배합공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-b100",
           "name": "산업용 세정 베이스 B100",
-          "site": "데모 반응공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 반응공장"
         },
         {
           "id": "demo-product-b200",
           "name": "수지 분산 첨가제 B200",
-          "site": "데모 반응공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 반응공장"
         }
       ],
       "rows": [
@@ -32627,7 +32593,8 @@
       ],
       "isDemo": true,
       "demoSetId": "chemical-v1",
-      "demoTemplateId": "demo-improve-2027"
+      "demoTemplateId": "demo-improve-2027",
+      "costModel": "monthly-incurred"
     },
     {
       "id": "demo-actual-2026",
@@ -32649,34 +32616,22 @@
         {
           "id": "demo-product-a100",
           "name": "수성 아크릴 바인더 A100",
-          "site": "데모 배합공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-a200",
           "name": "수성 코팅 보조제 A200",
-          "site": "데모 배합공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-b100",
           "name": "산업용 세정 베이스 B100",
-          "site": "데모 반응공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 반응공장"
         },
         {
           "id": "demo-product-b200",
           "name": "수지 분산 첨가제 B200",
-          "site": "데모 반응공장",
-          "openingQty": 0,
-          "openingValue": 0,
-          "openingDA": 0
+          "site": "데모 반응공장"
         }
       ],
       "rows": [
@@ -42726,7 +42681,8 @@
       "demoSetId": "chemical-v1",
       "demoTemplateId": "demo-actual-2026",
       "demoAnnualRelease": 1,
-      "adjustments": []
+      "adjustments": [],
+      "costModel": "monthly-incurred"
     },
     {
       "id": "demo-plan-2028",
@@ -42748,34 +42704,22 @@
         {
           "id": "demo-product-a100",
           "name": "수성 아크릴 바인더 A100",
-          "site": "데모 배합공장",
-          "openingQty": 5600,
-          "openingValue": 21950825.428449333,
-          "openingDA": 647934.5144526353
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-a200",
           "name": "수성 코팅 보조제 A200",
-          "site": "데모 배합공장",
-          "openingQty": 3000,
-          "openingValue": 11526261.408746332,
-          "openingDA": 323479.5939988261
+          "site": "데모 배합공장"
         },
         {
           "id": "demo-product-b100",
           "name": "산업용 세정 베이스 B100",
-          "site": "데모 반응공장",
-          "openingQty": 7800,
-          "openingValue": 18453550.179442644,
-          "openingDA": 729403.1907032244
+          "site": "데모 반응공장"
         },
         {
           "id": "demo-product-b200",
           "name": "수지 분산 첨가제 B200",
-          "site": "데모 반응공장",
-          "openingQty": 2600,
-          "openingValue": 15845774.60185048,
-          "openingDA": 364991.98946581036
+          "site": "데모 반응공장"
         }
       ],
       "rows": [
@@ -52825,7 +52769,8 @@
       "demoSetId": "chemical-v1",
       "demoTemplateId": "demo-plan-2028",
       "demoAnnualRelease": 1,
-      "adjustments": []
+      "adjustments": [],
+      "costModel": "monthly-incurred"
     }
   ],
   "demo": {

@@ -30,7 +30,7 @@ function decisionBridgeScreen(){
   report='<div class="decision-summary"><div><span>기준 '+label+'</span><strong>'+display(result.start[result.metric])+' '+unitLabel()+'</strong></div><div><span>비교 '+label+'</span><strong>'+display(result.end[result.metric])+' '+unitLabel()+'</strong></div><div><span>증감</span><strong class="'+(change<0?'negative':'')+'">'+(change>0?'+':'')+display(change)+' '+unitLabel()+'</strong></div></div>'+
    decisionWaterfall(result)+
    '<details class="decision-details"><summary>단계별 계산 내역</summary>'+safeTable(['변동 요인','증감 원','누적 '+label+' 원'],result.steps.map(s=>[s.label,fmt(s.amount,2),fmt(s.to,2)]))+'</details>'+
-   '<p class="decision-footnote">순차대체법: 전체 판매량 규모 → 제품별 판매 구성 → 단가 → 생산·원가·환율·기타 입력 순서로 변수를 교체합니다. 상호작용은 뒤에 적용한 항목에 귀속됩니다. 신규·삭제 제품, 배부 구조, 기초재고 등은 마지막 기타 항목으로 검산합니다.</p>'+
+   '<p class="decision-footnote">순차대체법: 전체 판매량 규모 → 제품별 판매 구성 → 단가 → 생산·원가·환율·기타 입력 순서로 변수를 교체합니다. 상호작용은 뒤에 적용한 항목에 귀속됩니다. 신규·삭제 제품, 배부 구조 등은 마지막 기타 항목으로 검산합니다.</p>'+
    '<p class="decision-footnote">증감액 합계 검산: '+fmt(result.reconciliation,6)+'원'+(result.warnings.length?' · 기준/비교 CASE 검산 경고 '+result.warnings.length+'건':'')+(result.intermediateWarnings?' · 중간 계산 경고 '+result.intermediateWarnings+'건':'')+'</p>';
  }
  return panel('P&L Bridge · 손익 증감 원인',selectors+'<div class="decision-commands"><button type="button" class="primary" '+(!reference?'disabled':'')+' onclick="decisionRunBridge()">분석 실행</button></div>'+report);
@@ -105,7 +105,7 @@ function decisionAnomalyCandidates(c,scope,options={}){
   if(!a||!b)continue;
   const metrics=[
    ['매출액','revenue','pct','판매량·판매단가·환율 확인'],
-   ['매출원가율','cogsRate','pp','재고 이월·매출원가 배부 확인'],
+   ['매출원가율','cogsRate','pp','당월 제조원가·매출원가 배부 확인'],
    ['영업이익률','opMargin','pp','매출액·매출원가·판관비 확인'],
    ['원재료비','material','pct','투입량·수율·자재단가 확인'],
    ['고정비 배부액','fixed','pct','제조·판관 고정비와 배부 기준 확인'],
@@ -231,7 +231,7 @@ function decisionBepScreen(){
  const result=decisionBepPreview?.key===key?decisionBepPreview.result:null;
  const controls='<div class="decision-controls"><label class="field">분기점 기준<select aria-label="손익분기점 기준" onchange="decisionBepMetric=this.value;decisionBepPreview=null;render()">'+option('op','영업이익 = 0',decisionBepMetric==='op')+option('ebitda','EBITDA = 0',decisionBepMetric==='ebitda')+'</select></label>'+
  '<label class="field">분석 기간<select aria-label="손익분기점 기간" onchange="decisionBepPeriod=this.value;decisionBepPreview=null;render()">'+option('all','연간 1~12월',decisionBepPeriod==='all')+Array.from({length:12},(_,i)=>option(i+1,(i+1)+'월',decisionBepPeriod===String(i+1))).join('')+'</select></label></div>';
- let body='<p class="decision-footnote">모형 기반 규모 손익분기점: 선택 범위의 판매량과 생산량을 동일 비율로 조정해 전체 손익을 재계산합니다. 제품 구성·판매단가·환율·기초재고·비용 풀 설정은 유지합니다. 고정/변동비가 원장에 명시적으로 분류되지 않은 경우, 회계상 확정 공헌이익이 아니라 모형의 국소 증분 효과를 표시합니다.</p>';
+ let body='<p class="decision-footnote">모형 기반 규모 손익분기점: 선택 범위의 판매량과 생산량을 동일 비율로 조정해 전체 손익을 재계산합니다. 제품 구성·판매단가·환율·비용 풀 설정은 유지합니다. 고정/변동비가 원장에 명시적으로 분류되지 않은 경우, 회계상 확정 공헌이익이 아니라 모형의 국소 증분 효과를 표시합니다.</p>';
  if(result){
   if(!result.available)body+='<p class="decision-notice">'+esc(result.reason)+'</p>';
   else{
@@ -249,7 +249,7 @@ function decisionBepScreen(){
      ['영업레버리지 (DOL)',r.metric!=='op'?'영업이익 기준 선택 시 계산':r.leverage===null?'기준 이익 0 · 산출 불가':fmt(r.leverage,3)+'배'],
      ['검산 경고',r.warning+'건']
     ])+'</div>'+
-    '<p class="decision-footnote">차트의 비용선은 '+(r.metric==='op'?'매출액 − 영업이익':'매출액 − EBITDA')+'로 계산한 분석용 비용 상당액입니다. 이 모델은 입력 데이터의 고정비·변동비 분류를 자동 확정하지 않습니다. 비선형 원가·재고 구조가 있으면 전통적인 CVP 공헌이익 공식과 차이가 발생할 수 있습니다.</p>';
+    '<p class="decision-footnote">차트의 비용선은 '+(r.metric==='op'?'매출액 − 영업이익':'매출액 − EBITDA')+'로 계산한 분석용 비용 상당액입니다. 이 모델은 입력 데이터의 고정비·변동비 분류를 자동 확정하지 않습니다. 비선형 원가·배부 구조가 있으면 전통적인 CVP 공헌이익 공식과 차이가 발생할 수 있습니다.</p>';
   }
  }else body+='<p class="hint">분석 조건을 선택하고 실행하세요. 마감 실적이 있으면 마감 월은 고정하고 나머지 월의 수량만 바꿉니다.</p>';
  return panel('손익분기점 · BEP',controls+'<div class="decision-commands"><button type="button" class="primary" onclick="decisionRunBep()">BEP 계산</button></div>'+body);

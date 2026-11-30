@@ -15,7 +15,7 @@ function upgradeDemoYears(){
     const template=JSON.parse(demoTemplateText),next=clone(state),additions=template.cases.filter(c=>c.demoAnnualRelease===1&&!next.cases.some(x=>x.demoSetId===c.demoSetId&&x.demoTemplateId===c.demoTemplateId));
     if(next.cases.length+additions.length>100)return false;
     for(const item of additions){const c=clone(item);if(next.cases.some(x=>x.id===c.id))c.id=uid();next.cases.push(c);}
-    next.demoAnnualVersion=1;
+    next.demoAnnualVersion=1;migrateInventoryState(next);
     if(!validateState(next))return false;
     // One atomic write: older demo edits and the real workspace remain intact.
     qualityCheckConflict();const serialized=JSON.stringify(next);localStorage.setItem(DEMO_STORAGE_KEY,serialized);state=next;qualityAfterSave(serialized);return true;

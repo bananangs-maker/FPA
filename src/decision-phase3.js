@@ -78,7 +78,7 @@ function decisionSensitivityScreen(){
  '<label class="field">결과 기간<select aria-label="민감도 결과 기간" onchange="decisionSensitivityAnnual=this.value===\'year\';decisionSensitivityPreview=null;render()">'+option('year','연간 1~12월',decisionSensitivityAnnual)+option('scope','조정 기간만',!decisionSensitivityAnnual)+'</select></label>'+
  (decisionSensitivityMode==='single'?'<label class="field">증감률 단계 (%)<input type="text" aria-label="단일 민감도 증감률 단계" value="'+esc(decisionSensitivitySteps)+'" onchange="decisionSensitivitySteps=this.value;decisionSensitivityPreview=null;render()"></label>':'<label class="field">비교 증감률 ±%<input type="number" min="0.5" max="90" step="0.5" aria-label="토네이도 증감 범위" value="'+decisionSensitivityRate+'" onchange="decisionSensitivityRate=Number(this.value);decisionSensitivityPreview=null;render()"></label>')+
  '</div><div class="decision-commands"><button type="button" class="ghost" onclick="openSensitivity()">두 변수 교차 분석</button><button type="button" class="primary" onclick="decisionRunSensitivity()">분석 실행</button></div>';
- if(!result)return panel('민감도 분석',markup+'<p class="hint">기존 원가·재고·판관비 배부 엔진으로 결과를 매번 계산합니다. 단일 분석에는 0%를 포함한 3~9개 증감률을, 토네이도에는 동일한 ±% 가정을 적용합니다.</p>');
+ if(!result)return panel('민감도 분석',markup+'<p class="hint">기존 당월 원가·판관비 배부 엔진으로 결과를 매번 계산합니다. 단일 분석에는 0%를 포함한 3~9개 증감률을, 토네이도에는 동일한 ±% 가정을 적용합니다.</p>');
  const metric=result.metric;
  if(result.cells){
   markup+='<div class="decision-summary"><div><span>기준 '+esc(decisionMetricLabel(metric))+'</span><strong>'+decisionMetricFormat(metric,result.base)+'</strong></div><div><span>변동 변수</span><strong>'+esc(SENSITIVITY_AXES[result.axis].label)+'</strong></div><div><span>검토 단계</span><strong>'+result.steps.length+'개</strong></div></div>'+
