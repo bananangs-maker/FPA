@@ -1,4 +1,7 @@
 /* Reconciliation shares the app shell and one consistent content inset. */
+.reconciliation-view .topbar > .tools:first-child { min-width:0; flex:1; }
+.reconciliation-view .topbar > .tools:last-child { flex-shrink:0; }
+.reconciliation-view .topbar .case-switch { width:0; min-width:0; flex:1; }
 .reconciliation-view #section-tabs,
 .reconciliation-view .scenario-adjust-button,
 .reconciliation-view #undo-button { display:none; }

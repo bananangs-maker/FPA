@@ -22,6 +22,7 @@ async function start(){if(!process.env.FPA_QA_ORIGIN){localServer=spawn(process.
    const cards=[...document.querySelectorAll('.rec-kpi')].map(rect),body=document.querySelector('.rec-panel-body');
    return {overflow:document.documentElement.scrollWidth>innerWidth+2,cards,inset:parseFloat(getComputedStyle(body).paddingLeft),firstKpi:cards[0].y};
   });
+  if(boxes.overflow){console.error('Overflow elements',await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+2;}).slice(0,24).map(e=>({tag:e.tagName,class:e.className,width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right}))));await page.screenshot({path:path.join(out,'overflow-'+width+'.png'),fullPage:true});}
   assert.equal(boxes.overflow,false,'Source dashboard page overflow at '+width);
   const columns=boxes.cards.filter(c=>Math.abs(c.y-boxes.cards[0].y)<2).length;
   assert.equal(columns,width>1100?6:width>600?3:2,'Balanced complete KPI rows at '+width);
