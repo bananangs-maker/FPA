@@ -10,7 +10,7 @@ const REC_METRICS={
 const REC_STATUS={match:'일치',tolerance:'허용 오차 이내',mismatch:'불일치',missing:'데이터 누락',incomparable:'비교 불가'};
 const REC_REASONS=['매출 인식 시점 차이','출하 및 판매 기준 차이','회계 마감 시점 차이','제품 분류 기준 차이','내부거래 포함 여부','단위 및 환율 차이','데이터 입력 오류','데이터 누락','정상 집계 기준 차이','기타'];
 const REC_PROGRESS=['미확인','확인 중','원인 확인 완료','조정 완료'];
-function recEmpty(){return {version:1,sources:[{id:'finance',name:'재무부서',active:true},{id:'erp',name:'ERP 담당부서',active:true},{id:'production',name:'생산부서',active:true},{id:'legacy',name:'기존 FPA 입력',active:true}],records:[],events:[],tolerances:{},datasetTolerances:{},issues:{}};}
+function recEmpty(){return {version:1,sources:[{id:'finance',name:'재무부서',active:true,mock:true},{id:'erp',name:'ERP 담당부서',active:true,mock:true},{id:'production',name:'생산부서',active:true,mock:true},{id:'legacy',name:'기존 FPA 입력',active:true}],records:[],events:[],tolerances:{},datasetTolerances:{},issues:{}};}
 function recData(){return state.reconciliation||recEmpty();}
 function recDataset(c=active()){return c.sourceSnapshot?.dataset||c.reconciliationDataset||c.id;}
 function recKey(r){return JSON.stringify([r.dataset,r.source,r.year,r.m,r.product,r.metric]);}
@@ -28,7 +28,7 @@ function recValidate(d){
  if(!d||d.version!==1||!Array.isArray(d.sources)||!Array.isArray(d.records)||!Array.isArray(d.events)||!d.tolerances||!d.issues)throw Error('원천 데이터 저장 형식을 확인하세요.');
  if(d.sources.length>100||d.records.length>100000||d.events.length>100000)throw Error('원천 데이터 보관 한도를 초과했습니다. JSON 백업 후 작업공간을 분리하세요.');
  for(const [key,issue] of Object.entries(d.issues)){let tuple;try{tuple=JSON.parse(key)}catch{throw Error('불일치 원인 키가 유효하지 않습니다.');}if(!Array.isArray(tuple)||tuple.length!==5||!REC_PROGRESS.includes(issue?.progress)||!REC_REASONS.includes(issue?.reason)||typeof issue?.note!=='string')throw Error('불일치 처리 기록을 확인하세요.');}
- const ids=new Set(),names=new Set();for(const s of d.sources){if(!s||typeof s.id!=='string'||ids.has(s.id)||typeof s.name!=='string'||!s.name.trim()||s.name.length>80||names.has(s.name)||typeof s.active!=='boolean')throw Error('데이터 소스가 유효하지 않습니다.');ids.add(s.id);names.add(s.name);}
+ const ids=new Set(),names=new Set();for(const s of d.sources){if(!s||typeof s.id!=='string'||ids.has(s.id)||typeof s.name!=='string'||!s.name.trim()||s.name.length>80||names.has(s.name)||typeof s.active!=='boolean'||s.mock!==undefined&&typeof s.mock!=='boolean')throw Error('데이터 소스가 유효하지 않습니다.');ids.add(s.id);names.add(s.name);}
  const versions=new Map(),revisionIds=new Set();for(const r of d.records){
   if(!r||!ids.has(r.source)||!REC_METRICS[r.metric]||typeof r.dataset!=='string'||!r.dataset||typeof r.productName!=='string'||typeof r.site!=='string'||typeof r.reason!=='string'||!r.reason.trim()||typeof r.actor!=='string'||typeof r.product!=='string'||!r.product||!Number.isInteger(r.year)||r.year<2000||r.year>2200||!Number.isInteger(r.m)||r.m<1||r.m>12||r.value!==null&&(!Number.isFinite(r.value)||r.value<0||r.value>1e15)||typeof r.unit!=='string'||!r.unit.trim()||r.unit.length>40||typeof r.basis!=='string'||!r.basis.trim()||r.basis.length>160||!r.id||revisionIds.has(r.id)||!Number.isFinite(Date.parse(r.extractedAt))||!Number.isFinite(Date.parse(r.at)))throw Error('원천 데이터 값·기간·단위·기준을 확인하세요.');
   const key=recKey(r),last=versions.get(key)||0;if(r.version!==last+1)throw Error('원천 데이터 버전 순서가 올바르지 않습니다.');versions.set(key,r.version);revisionIds.add(r.id);
@@ -182,3 +182,23 @@ function recSimulateSources(c,d,sources,months,metrics=Object.keys(REC_METRICS))
  return {result,blocked};
 }
 function recCaseValid(c){try{const s=c.sourceSnapshot;if(!s)return true;if(s.version!==1||!s.id||typeof s.dataset!=='string'||!Number.isFinite(Date.parse(s.at))||!Array.isArray(s.records)||!Array.isArray(s.rules)||!Array.isArray(s.months)||s.records.length>100000)return false;const sources=s.sources||[...new Set(s.records.map(r=>r.source))].map(id=>({id,name:id,active:true}));recValidate({...recEmpty(),sources,records:s.records.map(r=>({...r,version:1}))});return true;}catch{return false;}}
+
+// Department names are editable example sources, never authoritative department bindings.
+const REC_MOCK_SOURCES=[{id:'finance',name:'재무부서'},{id:'erp',name:'ERP 담당부서'},{id:'production',name:'생산부서'}];
+function recIsMockSource(source){return !!source&&(source.mock===true||source.mock===undefined&&REC_MOCK_SOURCES.some(p=>p.id===source.id&&p.name===source.name));}
+function recSaveSource(id,changes){
+ const next=clone(state),d=next.reconciliation=clone(recData()),before=id?d.sources.find(s=>s.id===id):null;
+ if(id&&!before)throw Error('소스를 찾을 수 없습니다.');
+ const name=String(changes.name??before?.name??'').trim();if(!name||name.length>80)throw Error('소스명은 1~80자로 입력하세요.');
+ if(d.sources.some(s=>s.id!==id&&s.name===name))throw Error('같은 이름의 소스가 있습니다.');
+ const after={...(before||{}),id:id||uid(),name,active:changes.active??before?.active??true,mock:changes.mock??(before?recIsMockSource(before):false)};
+ if(before)d.sources[d.sources.findIndex(s=>s.id===id)]=after;else d.sources.push(after);
+ recEvent(d,'source',{source:after.id,before,after,reason:before?'소스명·설정 수정':'사용자 정의 소스 등록'});recCommit(next);return after;
+}
+function recEnsureMockSources(d){
+ const roles={};for(const preset of REC_MOCK_SOURCES){
+  let source=d.sources.find(s=>s.name===preset.name&&s.active&&recIsMockSource(s));
+  if(!source){let name=preset.name;for(let i=1;d.sources.some(s=>s.name===name);i++)name=preset.name+' (목업 '+i+')';source={id:d.sources.some(s=>s.id===preset.id)?uid():preset.id,name,active:true,mock:true};d.sources.push(source);}
+  roles[preset.id]=source.id;
+ }return roles;
+}

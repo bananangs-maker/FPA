@@ -33,6 +33,32 @@ async function start(){if(!process.env.FPA_QA_ORIGIN){localServer=spawn(process.
   if(width===1440||width===1024)await page.screenshot({path:path.join(out,'layout-'+width+'.png'),fullPage:true});
  }
  await page.setViewportSize({width:1440,height:1000});
+ await page.getByRole('tab',{name:'데이터 소스',exact:true}).click();
+ assert.ok((await page.locator('.rec-source-list').innerText()).includes('목업 예시'));
+ const originalFinancial=await page.evaluate(()=>JSON.stringify(active().rows));
+ await page.getByLabel('재무부서 소스명',{exact:true}).fill('가상 사용자 집계');
+ await page.locator('.rec-source-list tr').filter({has:page.getByLabel('재무부서 소스명',{exact:true})}).getByRole('button',{name:'이름 저장',exact:true}).click();
+ assert.equal(await page.getByLabel('가상 사용자 집계 소스명',{exact:true}).inputValue(),'가상 사용자 집계');
+ const erpRow=page.locator('.rec-source-list tbody tr').filter({has:page.getByLabel('ERP 담당부서 소스명',{exact:true})});
+ await erpRow.getByRole('button',{name:'데이터 입력·수정',exact:true}).click();
+ await page.getByLabel('입력 항목',{exact:true}).selectOption('revenue');
+ const sourceValue=page.locator('.rec-source-values input[type=number]').first();
+ const oldValue=Number(await sourceValue.inputValue());
+ await sourceValue.fill(String(oldValue+250));
+ await page.locator('.rec-source-values tbody tr').first().getByRole('button',{name:'수치 저장',exact:true}).click();
+ await page.getByRole('textbox',{name:'등록·수정 사유',exact:true}).fill('가상 표 직접 수정');
+ await page.getByRole('button',{name:'새 버전 저장',exact:true}).click();
+ assert.equal(Number(await page.locator('.rec-source-values input[type=number]').first().inputValue()),oldValue+250);
+ assert.equal(await page.evaluate(()=>JSON.stringify(active().rows)),originalFinancial);
+ const savedSource=await page.evaluate(()=>[...recLatest().values()].find(r=>r.source==='erp'&&r.metric==='revenue'&&r.m===1&&r.product===active().products[0].id));
+ assert.equal(savedSource.version,2);assert.equal(savedSource.reason,'가상 표 직접 수정');
+ await page.screenshot({path:path.join(out,'editable-sources.png'),fullPage:true});
+ await page.getByRole('button',{name:'소스 추가',exact:true}).click();
+ await page.getByRole('textbox',{name:'소스명',exact:true}).fill('가상 사용자 추가 소스');
+ await page.getByRole('button',{name:'소스 저장',exact:true}).click();
+ assert.ok(await page.getByLabel('가상 사용자 추가 소스 소스명',{exact:true}).isVisible());
+ // Restore the comparison selection to the three example sources for subsequent tests.
+ await page.evaluate(()=>{recUI.sources=['finance','erp','production'];recUI.tab='dashboard';render();});
  await page.locator('.rec-workspace').screenshot({path:path.join(out,'dashboard-light.png')});
  await page.getByRole('tab',{name:'소스별 비교',exact:true}).click();await page.getByLabel('정합성 월',{exact:true}).selectOption('2');
  const offset=await page.evaluate(()=>{const rows=recReconcile(recData(),recFilterOptions());return {counts:recSummary(rows),totals:recUI.sources.map((s,i)=>sum(rows.map(r=>r.values[i])))};});assert.ok(offset.counts.mismatch>=2);assert.ok(Math.abs(offset.totals[0]-offset.totals[1])<.01);
