@@ -30,7 +30,7 @@ function recValidate(d){
  for(const [key,issue] of Object.entries(d.issues)){let tuple;try{tuple=JSON.parse(key)}catch{throw Error('불일치 원인 키가 유효하지 않습니다.');}if(!Array.isArray(tuple)||tuple.length!==5||!REC_PROGRESS.includes(issue?.progress)||!REC_REASONS.includes(issue?.reason)||typeof issue?.note!=='string')throw Error('불일치 처리 기록을 확인하세요.');}
  const ids=new Set(),names=new Set();for(const s of d.sources){if(!s||typeof s.id!=='string'||ids.has(s.id)||typeof s.name!=='string'||!s.name.trim()||s.name.length>80||names.has(s.name)||typeof s.active!=='boolean'||s.mock!==undefined&&typeof s.mock!=='boolean')throw Error('데이터 소스가 유효하지 않습니다.');ids.add(s.id);names.add(s.name);}
  const versions=new Map(),revisionIds=new Set();for(const r of d.records){
-  if(!r||!ids.has(r.source)||!REC_METRICS[r.metric]||typeof r.dataset!=='string'||!r.dataset||typeof r.productName!=='string'||typeof r.site!=='string'||typeof r.reason!=='string'||!r.reason.trim()||typeof r.actor!=='string'||typeof r.product!=='string'||!r.product||!Number.isInteger(r.year)||r.year<2000||r.year>2200||!Number.isInteger(r.m)||r.m<1||r.m>12||r.value!==null&&(!Number.isFinite(r.value)||r.value<0||r.value>1e15)||typeof r.unit!=='string'||!r.unit.trim()||r.unit.length>40||typeof r.basis!=='string'||!r.basis.trim()||r.basis.length>160||!r.id||revisionIds.has(r.id)||!Number.isFinite(Date.parse(r.extractedAt))||!Number.isFinite(Date.parse(r.at)))throw Error('원천 데이터 값·기간·단위·기준을 확인하세요.');
+  if(!r||!ids.has(r.source)||!REC_METRICS[r.metric]||typeof r.dataset!=='string'||!r.dataset||typeof r.productName!=='string'||typeof r.site!=='string'||typeof r.reason!=='string'||!r.reason.trim()||typeof r.actor!=='string'||typeof r.product!=='string'||!r.product||!Number.isInteger(r.year)||r.year<2000||r.year>2200||!Number.isInteger(r.m)||r.m<1||r.m>12||r.value!==null&&(!Number.isFinite(r.value)||Math.abs(r.value)>1e15)||typeof r.unit!=='string'||!r.unit.trim()||r.unit.length>40||typeof r.basis!=='string'||!r.basis.trim()||r.basis.length>160||!r.id||revisionIds.has(r.id)||!Number.isFinite(Date.parse(r.extractedAt))||!Number.isFinite(Date.parse(r.at)))throw Error('원천 데이터 값·기간·단위·기준을 확인하세요.');
   const key=recKey(r),last=versions.get(key)||0;if(r.version!==last+1)throw Error('원천 데이터 버전 순서가 올바르지 않습니다.');versions.set(key,r.version);revisionIds.add(r.id);
  }
  for(const [metric,t] of [d.tolerances,...Object.values(d.datasetTolerances||{})].flatMap(x=>Object.entries(x)))if(!REC_METRICS[metric]||!['exact','absolute','relative'].includes(t.mode)||!Number.isFinite(t.value)||t.value<0)throw Error('허용 오차를 확인하세요.');
@@ -99,6 +99,7 @@ function recBuildSelection(base,d,rules,months){
    const entry=latest.get(recKey({dataset:recDataset(base),source,year:base.year,m:r.m,product:r.product,metric}));
    if(!entry||entry.value===null)throw Error(base.products.find(p=>p.id===r.product).name+' '+r.m+'월 '+REC_METRICS[metric].label+' 기준 데이터 누락 · 자동 대체하지 않습니다.');
    if(recCanonical(entry)===null||entry.basis!==REC_METRICS[metric].basis)throw Error('기준 데이터의 단위·집계 기준 확인 필요: '+REC_METRICS[metric].label);
+   if(recCanonical(entry)<0)throw Error('음수 원천은 비교분석에 사용할 수 있으나 현재 손익 입력에는 적용할 수 없습니다.');
    target[metric]=recCanonical(entry);selected.push(clone(entry));
   }if(!Object.keys(target).length)continue;
   if(Object.hasOwn(target,'qty'))r.qty=target.qty;
@@ -150,7 +151,7 @@ function recPrepareCsv(c,d,parsed,source,mapping,defaults){
   const year=get(row,'year')?Number(get(row,'year')):defaults.year,m=csvMonth(get(row,'m'),year),site=get(row,'site'),name=get(row,'product');
   const matches=c.products.filter(p=>p.name===name&&(!site||p.site===site));if(matches.length!==1)throw Error('제품을 유일하게 식별할 수 없습니다. 공장·제품을 먼저 등록하세요.');
   const product=matches[0],label=get(row,'metric'),metric=Object.keys(REC_METRICS).find(k=>k===label||REC_METRICS[k].label===label);if(!metric)throw Error('지원 항목: '+Object.values(REC_METRICS).map(x=>x.label).join(', '));
-  const text=get(row,'value'),value=text===''?null:csvNumber(text,'qty'),extractedAt=get(row,'extractedAt')||defaults.extractedAt;
+  const text=get(row,'value'),value=text===''?null:recSignedNumber(text),extractedAt=get(row,'extractedAt')||defaults.extractedAt;
   entries.push({dataset:recDataset(c),source,year,m,product:product.id,productName:product.name,site:product.site,metric,value,unit:get(row,'unit'),basis:get(row,'basis'),extractedAt,note:get(row,'note')});
  }catch(e){throw Error((i+2)+'행: '+e.message);}
  const draft=clone(d);recWrite(draft,entries,defaults.reason);return {entries,draft,fingerprint:JSON.stringify(d),caseFingerprint:JSON.stringify(c)};
@@ -202,3 +203,5 @@ function recEnsureMockSources(d){
   roles[preset.id]=source.id;
  }return roles;
 }
+
+function recSignedNumber(text){const s=String(text).trim();if(!/^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$|^[+-]?\.\d+$/.test(s))throw Error('원천 숫자 형식을 확인하세요.');const n=Number(s.replace(/,/g,''));if(!Number.isFinite(n)||Math.abs(n)>1e15)throw Error('원천 수치 범위를 확인하세요.');return n;}

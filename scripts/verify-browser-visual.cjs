@@ -20,7 +20,7 @@ async function health(){
  let browser;
  try{
   await health();
-  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  browser=await chromium.launch({headless:true,executablePath:process.env.FPA_QA_CHROMIUM||undefined,args:['--no-sandbox']});
   const context=await browser.newContext({viewport:{width:1440,height:1000},acceptDownloads:true,colorScheme:'light'});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
