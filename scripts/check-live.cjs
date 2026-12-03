@@ -2,6 +2,10 @@
 // Public, read-only smoke check: no finance data or credentials sent.
 const origin='https://fpa-studio.onrender.com';
 const required=[
+ ['소스 추이 분석','function raBuild('],
+ ['선 포인터 감지','function raNearest('],
+ ['교차 구간 음영','function raAreas('],
+ ['괴리율 히트맵','function raHeatmap('],
  ['경영 분석 UI','경영 분석 스튜디오'],
  ['손익 증감 분석','function buildProfitBridge('],
  ['BEP 엔진','function buildBreakEven('],
@@ -36,7 +40,7 @@ async function check(){
  if(!text.includes('<html lang="ko"'))throw Error('Korean app HTML missing');
  const missing=required.filter(([,token])=>!text.includes(token)).map(([label])=>label);
  if(missing.length)throw Error('latest build not yet live: '+missing.join(', '));
- console.log('LIVE PASS: health ok, full HTML contains Decision Studio + BEP + bridge + anomaly + accounting');
+ console.log('LIVE PASS: health ok, source analytics + hover + crossing fills + heatmap + Decision Studio + accounting');
  console.log('LIVE PAGE LENGTH:',text.length);
 }
 (async()=>{
@@ -45,5 +49,5 @@ async function check(){
   catch(e){console.log('Check '+i+'/'+attempts+': '+e.message);if(i!==attempts)await new Promise(resolve=>setTimeout(resolve,interval));}
  }
  process.exitCode=1;
- console.error('LIVE FAIL: expected Phase 2 implementation not verifiable at '+origin);
+ console.error('LIVE FAIL: expected source analytics implementation not verifiable at '+origin);
 })();
