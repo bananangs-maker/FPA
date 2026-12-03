@@ -205,3 +205,42 @@ function recEnsureMockSources(d){
 }
 
 function recSignedNumber(text){const s=String(text).trim();if(!/^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$|^[+-]?\.\d+$/.test(s))throw Error('원천 숫자 형식을 확인하세요.');const n=Number(s.replace(/,/g,''));if(!Number.isFinite(n)||Math.abs(n)>1e15)throw Error('원천 수치 범위를 확인하세요.');return n;}
+
+// Fill the standard demo workspace from the public template, never from user inputs.
+// One migration per dataset; existing source revisions (including explicit nulls) win.
+function recSeedDemoSources(){
+ if(!demoMode||saveBlocked)return false;
+ const c=active(),currentDataset=recDataset(c);
+ if(!c.isDemo||c.demoSetId!=='chemical-v1'||c.sourceSnapshot)return false;
+ const templates=JSON.parse(demoTemplateText||'null')?.cases||[];
+ const shared=!c.reconciliationDataset&&!recData().records.some(r=>r.dataset===currentDataset);
+ const dataset=shared?'template-source-'+c.year:currentDataset;
+ if(recData().events.some(e=>e.type==='source-demo-seed'&&e.dataset===dataset))return false;
+ const template=templates.find(t=>shared?t.year===c.year:t.demoTemplateId===c.demoTemplateId);
+ if(!template)return false;
+ const next=clone(state),d=next.reconciliation=clone(recData()),roles=recEnsureMockSources(d),latest=recLatest(d,dataset),entries=[];
+ const qtyFactors={finance:Array(12).fill(1),erp:[.98,1.02,1.06,1.08,1.03,.97,.94,.99,1.04,1.09,1.06,1.02],production:[1.03,1.01,.97,.95,1.02,1.06,1.10,1.05,.99,.96,1.01,1.04]};
+ const products=new Map(c.products.map(p=>[p.id,p]));
+ if(shared)for(const item of next.cases){if(item.isDemo&&item.demoSetId==='chemical-v1'&&item.year===c.year&&!item.sourceSnapshot&&!item.reconciliationDataset&&templates.some(t=>t.demoTemplateId===item.demoTemplateId)&&!d.records.some(r=>r.dataset===item.id)){item.reconciliationDataset=dataset;item.reconciliationDemoSources=roles;}}
+ for(const role of ['finance','erp','production']){
+  const draft=clone(template);draft.id=c.id;draft.year=c.year;draft.reconciliationDataset=dataset;
+  for(const row of draft.rows){const factor=qtyFactors[role][row.m-1],priceFactor=role==='finance'?1:1+.008*Math.sin(row.m*(role==='erp'?.7:1.1));
+   if(row.qty!==null)row.qty*=factor;
+   if(row.production!==null)row.production*=role==='finance'?1:1+(factor-1)*.7;
+   if(row.krw!==null)row.krw*=priceFactor;if(row.usd!==null)row.usd*=priceFactor;
+  }
+  for(const record of recCaseEntries(draft,roles[role])){
+   const product=products.get(record.product);if(!product||latest.has(recKey(record)))continue;
+   entries.push({...record,productName:product.name,site:product.site,note:'가상'});
+  }
+ }
+ if(entries.length){
+  const seeded=recWrite(d,entries,'목업 자동 채움','목업');
+  // Initial revisions have no predecessor; omit redundant optional metadata so
+  // all five demo CASEs plus existing recovery/history copies fit localStorage.
+  for(const r of seeded){delete r.previousId;delete r.before;delete r.createdAt;}
+ }
+ next.cases.find(x=>x.id===c.id).reconciliationDemoSources=roles;
+ recEvent(d,'source-demo-seed',{dataset,caseId:c.id,reason:'공개 가상 템플릿으로 부서별 월별 목업 채우기',count:entries.length});
+ try{recCommit(next);return true;}catch(e){toast('목업 소스를 채우지 못했습니다. '+e.message);return false;}
+}

@@ -29,6 +29,8 @@ jobs:
         run: node scripts/verify-reconciliation-browser.cjs
       - name: Validate source trend interactions and divergence analytics
         run: node scripts/verify-source-analysis-browser.cjs
+      - name: Validate automatic department mock data
+        run: node scripts/verify-source-demo-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
