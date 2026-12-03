@@ -54,3 +54,14 @@
 - 신규 화면 브라우저 pageerror/console error 0건.
 
 모든 검증에는 공개 가상 템플릿과 테스트용 수치만 사용한다. 원천은 기존 브라우저 작업공간에 보관하며 서버로 전송하지 않는다.
+
+## 운영 배포 확인
+
+- Render 기존 `fpa-studio` 서비스 배포 완료: 2026-12-03 10:34 KST, 상태 `live`.
+- 운영 애플리케이션 커밋: `5f26b10d7b1a4742e79bce218101d70690ab0269` (PR #23).
+- 배포 ID: `dep-dc8cdn3tqb8s73cnjvvg`.
+- `https://fpa-studio.onrender.com/health`: HTTP 200, `status: ok`.
+- 운영 HTML의 SHA-256과 테스트한 로컬 빌드의 SHA-256 일치.
+- 운영 주소에서 신규 분석 브라우저 검증 및 기존 정합성 브라우저 검증 모두 통과. 원천 수정·소스 추가/삭제·목업 전환까지 가상 데이터로 확인. 콘솔/pageerror 0건.
+- GitHub Actions: FPA validation #170, FPA browser and PDF visual QA #50, Verify deployed FPA Studio #17 모두 성공.
+- 운영 환경의 리로드 중 전역 변수가 아직 생성되지 않은 짧은 구간은 테스트 대기 조건에서 처리한다. 제품 코드 변경은 없다.
