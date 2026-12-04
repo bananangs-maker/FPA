@@ -3,3 +3,7 @@
 @media print{body.bp-printing aside,body.bp-printing header,body.bp-printing .market-ticker,body.bp-printing .page-heading,body.bp-printing .section-tabs,body.bp-printing #context,body.bp-printing .assistant-open{display:none!important}body.bp-printing *{visibility:hidden}body.bp-printing #bp-print-report,body.bp-printing #bp-print-report *{visibility:visible}body.bp-printing #bp-print-report{position:absolute;left:0;top:0;margin:0!important;padding:10px;background:white;color:#111;width:100%;border:0}body.bp-printing #bp-print-report .bp-card,body.bp-printing #bp-print-report td,body.bp-printing #bp-print-report th{background:white!important;color:#111!important}body.bp-printing .bp-report .gridwrap{overflow:visible}body.bp-printing .bp-report table{font-size:9px;min-width:0;width:100%}body.bp-printing .bp-report td,body.bp-printing .bp-report th{padding:5px}body.bp-printing .bp-report tr{break-inside:avoid}body.bp-printing .bp-report .bp-card strong{font-size:20px}}
 
 body.business-planning-view .scenario-adjust-button,body.business-planning-view #undo-button{display:none}
+
+.dep-subheading{margin:22px 20px 10px;font-size:17px}.bp-workspace .panel>details>.gridwrap{margin:16px 0}.bp-workspace .panel>details{overflow:auto}.bp-workspace .bp-heading{justify-content:flex-end}
+
+.dep-controls label:first-child{min-width:280px;flex:2}.dep-controls label:nth-child(2){min-width:110px;flex:0 0 110px}.dep-controls button{flex:0 0 auto}

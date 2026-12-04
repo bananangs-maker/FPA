@@ -1,6 +1,6 @@
 // Integrated business planning. Pure, local calculations; no company inputs leave the browser.
 const BP_DIMS={entity:'법인',plant:'공장',customer:'고객사',product:'품명',m:'월'};
-const BP_METRICS={revenue:'매출액',quantity:'판매량',price:'판매단가',variableCost:'변동원가',manufacturingCost:'제조원가',unitCost:'단위 제조원가',grossProfit:'매출총이익',cm:'공헌이익',ebitda:'EBITDA',op:'영업이익',margin:'영업이익률',sga:'판매관리비'};
+const BP_METRICS={revenue:'매출액',quantity:'판매량',price:'판매단가',variableCost:'변동원가',manufacturingCost:'제조원가',unitCost:'단위 제조원가',grossProfit:'매출총이익',cm:'공헌이익',ebitda:'EBITDA',op:'영업이익',margin:'영업이익률',sga:'판매관리비',depreciation:'감가상각비'};
 const BP_EFFECTS={volume:'물량',mix:'제품 믹스',price:'판가',cost:'변동원가',fx:'환율',fixed:'고정비·판관비',new:'신규',lost:'이탈',other:'미분해'};
 function bpCopy(x){return JSON.parse(JSON.stringify(x));}
 function bpSum(a){return a.reduce((s,x)=>s+x,0);}
@@ -22,8 +22,8 @@ function bpValidate(d){
   if((r.currency==='KRW'&&r.fx!==1)||(r.costCurrency==='KRW'&&r.costFx!==1))throw Error('KRW 환율은 1입니다.');
   if(seen.has(bpKey(r)))throw Error('동일 월·법인·공장·고객사·품명 데이터가 중복입니다.');seen.add(bpKey(r));
  }
- const costs=new Set();for(const c of d.costs){if(!c.id||costs.has(c.id)||!Number.isInteger(c.m)||c.m<1||c.m>12||!c.entity||!c.plant)throw Error('비용 ID·월·귀속을 확인하세요.');costs.add(c.id);for(const k of ['fixed','sga','depreciation'])if(c[k]!==null&&(!bpFinite(c[k])||c[k]<0))throw Error('비용은 0 이상의 원화입니다.');if(bpFinite(c.depreciation)&&bpFinite(c.fixed)&&bpFinite(c.sga)&&c.depreciation>c.fixed+c.sga)throw Error('감가상각비는 고정비·판관비 합계의 부분집합입니다.');}
- return true;
+ const costs=new Set();for(const c of d.costs){if(!c.id||costs.has(c.id)||!Number.isInteger(c.m)||c.m<1||c.m>12||!c.entity||!c.plant)throw Error('비용 ID·월·귀속을 확인하세요.');costs.add(c.id);for(const k of ['fixed','sga','depreciation'])if(c[k]!==null&&(!bpFinite(c[k])||c[k]<0))throw Error('비용은 0 이상의 원화입니다.');if(!bpDepConfigured(c)&&bpFinite(c.depreciation)&&bpFinite(c.fixed)&&bpFinite(c.sga)&&c.depreciation>c.fixed+c.sga)throw Error('감가상각비는 고정비·판관비 합계의 부분집합입니다.');}
+ bpDepValidate(d);return true;
 }
 function bpRows(d,scope={}){return d.rows.filter(r=>(!scope.external||!r.intercompany)&&Object.keys(BP_DIMS).every(k=>!scope[k]||String(r[k])===String(scope[k]))&&(!scope.months||scope.months.includes(r.m)));}
 function bpRowValues(r){const revenue=[r.quantity,r.price,r.fx].every(bpFinite)?r.quantity*r.price*r.fx:null,variableCost=[r.quantity,r.unitVariableCost,r.costFx].every(bpFinite)?r.quantity*r.unitVariableCost*r.costFx:null;return {revenue,variableCost,cm:bpFinite(revenue)&&bpFinite(variableCost)?revenue-variableCost:null};}
@@ -32,15 +32,8 @@ function bpAggregate(d,scope={}){
  const rows=bpRows(d,scope),v=rows.map(bpRowValues),units=[...new Set(rows.map(r=>r.unit))],complete=rows.length>0||bpCostRows(d,scope).length>0;
  const revenue=complete?bpStrict(v.map(r=>r.revenue)):null,variableCost=complete?bpStrict(v.map(r=>r.variableCost)):null;
  const quantity=complete&&units.length===1?bpStrict(rows.map(r=>r.quantity)):null,cm=bpFinite(revenue)&&bpFinite(variableCost)?revenue-variableCost:null;
- const detail=!!(scope.customer||scope.product),costs=bpCostRows(d,scope),allCosts=bpCostRows(d,{...scope,customer:'',product:''});
- const missingOverhead=rows.some(r=>!allCosts.some(c=>c.entity===r.entity&&c.plant===r.plant&&c.m===r.m));
- let fixed=missingOverhead?null:bpStrict(costs.map(c=>c.fixed)),sga=missingOverhead?null:bpStrict(costs.map(c=>c.sga)),depreciation=missingOverhead?null:bpStrict(costs.map(c=>c.depreciation)),allocated=false;
- if(detail){
-  if(d.allocation==='revenue'&&!missingOverhead){
-   const alloc=k=>bpStrict(allCosts.map(c=>{const group={...scope,customer:'',product:'',entity:c.entity,plant:c.plant,m:c.m,months:[c.m]},total=bpAggregateRevenue(d,group),part=bpAggregateRevenue(d,{...group,customer:scope.customer,product:scope.product});if(!bpFinite(c[k])||!bpFinite(total)||!bpFinite(part)||total<=0)return c[k]===0?0:null;return c[k]*part/total;}));
-   fixed=alloc('fixed');sga=alloc('sga');depreciation=alloc('depreciation');allocated=true;
-  }else fixed=sga=depreciation=null;
- }
+ const costs=bpCostRows(d,scope),missingOverhead=rows.some(r=>!costs.some(c=>c.entity===r.entity&&c.plant===r.plant&&c.m===r.m));
+ const depApproved=(scope.customer||scope.product)?bpDepApproved(d):false,fixed=missingOverhead?null:bpDepExpense(d,scope,'mfg',depApproved),sga=missingOverhead?null:bpDepExpense(d,scope,'admin',depApproved),depreciation=missingOverhead?null:bpDepAmount(d,scope,depApproved),allocated=!!(scope.customer||scope.product)&&bpFinite(fixed)&&bpFinite(sga);
  const manufacturingCost=bpFinite(variableCost)&&bpFinite(fixed)?variableCost+fixed:null,grossProfit=bpFinite(revenue)&&bpFinite(manufacturingCost)?revenue-manufacturingCost:null;
  const op=bpFinite(grossProfit)&&bpFinite(sga)?grossProfit-sga:null,ebitda=bpFinite(op)&&bpFinite(depreciation)?op+depreciation:null;
  return {revenue,variableCost,cm,quantity,price:quantity>0&&bpFinite(revenue)?revenue/quantity:null,fixed,sga,depreciation,manufacturingCost,grossProfit,unitCost:quantity>0&&bpFinite(manufacturingCost)?manufacturingCost/quantity:null,op,ebitda,margin:revenue!==0&&bpFinite(revenue)&&bpFinite(op)?op/revenue*100:null,units,rows:rows.length,allocated,missing:v.filter(x=>x.cm===null).length};
@@ -110,7 +103,7 @@ function bpSimulation(forecast,tasks,kpis=[],factor=1){
    for(const r of rows)r[field]*=1+value/100;
   }else if(task.driver==='fixed'){
    if(task.customer||task.product){problems.push(task.name+': 고정비 절감은 법인·공장 단위로 지정');continue;}
-   const costs=bpCostRows(d,scope),total=bpStrict(costs.map(c=>c.fixed));if(!bpFinite(total)||value<0||value>total||costs.some(c=>c.fixed-c.depreciation<value*(c.fixed/total))){problems.push(task.name+': 감가상각비를 제외한 고정비 내 절감액 필요');continue;}for(const c of costs)c.fixed-=total?value*c.fixed/total:0;
+   const costs=bpCostRows(d,scope),total=bpStrict(costs.map(c=>c.fixed));if(!bpFinite(total)||value<0||value>total||costs.some(c=>bpDepParts(c).nonDepFixed<value*(c.fixed/total))){problems.push(task.name+': 감가상각비를 제외한 고정비 내 절감액 필요');continue;}for(const c of costs)c.fixed-=total?value*c.fixed/total:0;
   }else{problems.push(task.name+': 재무 환산식 미등록');continue;}
   const after=bpAggregate(d,{external:true}).op;effects.push({id:task.id,name:task.name,amount:bpFinite(before)&&bpFinite(after)?after-before:null});
  }
@@ -121,7 +114,7 @@ function bpPlanSummary(p){const a=bpFind(p.baseId),b=bpFind(p.forecastId),sim=bp
 function bpKpiAchievement(k){if(!bpFinite(k.actual)||!bpFinite(k.target))return null;if(k.direction==='down')return k.actual===0?(k.target>=0?100:null):k.target/k.actual*100;return k.target===0?null:k.actual/k.target*100;}
 function bpClosePlan(p){
  if(p.status==='확정')throw Error('이미 확정된 경영계획입니다.');const a=bpFind(p.baseId),b=bpFind(p.forecastId);bpValidate(a);bpValidate(b);
- if(!a.validated||!b.validated)throw Error('기준·비교 데이터 검증을 먼저 확정하세요.');const s=bpPlanSummary(p),bridge=bpBridge(a,b,{external:true});
+ if(!a.validated||!b.validated)throw Error('기준·비교 데이터 검증을 먼저 확정하세요.');for(const d of [a,b])if(bpDepConfirmRequired(d)&&(!bpDepApproved(d)||!bpDepAudit(d).complete))throw Error('감가상각 배부 검산 후 기준을 확정하세요.');const s=bpPlanSummary(p),bridge=bpBridge(a,b,{external:true});
  if(!bpFinite(s.target)||!bpFinite(s.sim.summary.op)||s.sim.problems.length||bridge.delta===null||Math.abs(bridge.effects.other)>.01||Math.abs(bridge.residual)>.01)throw Error('누락·미분해·시뮬레이션 경고를 해결하세요.');
  if(Math.abs(s.gap)>.01||Math.abs(s.allocationGap)>.01)throw Error('잔여 GAP과 목표 배분 차액을 0으로 조정하세요.');
  if(p.tasks.some(t=>['확정','진행','완료'].includes(t.status)&&(!t.department||!t.evidence)))throw Error('확정 과제에 담당 부서와 근거를 입력하세요.');
@@ -136,7 +129,7 @@ function bpFromCase(c){
  // Preserve calculated allocated costs, but never invent entity or customer information.
  for(const r of model.rows){const p=c.products.find(p=>p.id===r.product);d.rows.push({id:uid(),m:r.m,entity:'법인 미배정',plant:r.site||p?.site||'공장 미배정',customer:'고객 미배정',product:p?.name||r.product,unit:'kg',quantity:r.qty,price:r.qty>0?r.revenue/r.qty:0,unitVariableCost:r.qty>0?r.material/r.qty:0,currency:'KRW',fx:1,costCurrency:'KRW',costFx:1,intercompany:false});}
  // Aggregated cost bridge uses the exact accounting output, without adding its fixed costs twice.
- for(const site of c.sites)for(let m=1;m<=12;m++){const r=model.rows.filter(r=>r.site===site.name&&r.m===m),s=aggregate(r);d.costs.push({id:uid(),m,entity:'법인 미배정',plant:site.name,fixed:s.cogs-s.material,sga:s.sg,depreciation:s.ebitda-s.op,intercompany:false});}
+ for(const site of c.sites)for(let m=1;m<=12;m++){const r=model.rows.filter(r=>r.site===site.name&&r.m===m),s=aggregate(r);d.costs.push({id:uid(),m,entity:'법인 미배정',plant:site.name,fixed:s.cogs-s.material,sga:s.sg,depreciation:s.ebitda-s.op,mfgDepreciation:s.mfgDA,sgaDepreciation:s.sgDA,mfgDepMode:'included',sgaDepMode:'included',intercompany:false});}
  bpValidate(d);return d;
 }
 
@@ -147,7 +140,7 @@ function bpValidateStore(s){
  return true;
 }
 
-function bpPack(d){const x=bpCopy(d);for(const table of ['rows','costs']){const rows=x[table],columns=[...new Set(rows.flatMap(r=>Object.keys(r)))];x[table]={columns,data:columns.map(k=>{const v=rows.map(r=>r[k]??null),unique=[...new Set(v)];return v.every(x=>typeof x==='string')&&unique.length<v.length/2?{dictionary:unique,indices:v.map(x=>unique.indexOf(x))}:v;})};}x.packed=2;return x;}
-function bpUnpack(d){if(!d?.packed)return bpCopy(d);const x=bpCopy(d);for(const table of ['rows','costs']){const t=x[table];if(x.packed===1)x[table]=t.values.map(values=>Object.fromEntries(t.columns.map((k,i)=>[k,values[i]])));else{const columns=t.data.map(c=>Array.isArray(c)?c:c.indices.map(i=>c.dictionary[i])),n=columns[0]?.length||0;x[table]=Array.from({length:n},(_,i)=>Object.fromEntries(t.columns.map((k,j)=>[k,columns[j][i]])));}}delete x.packed;return x;}
+function bpPack(d){const x=bpCopy(d);for(const table of ['rows','costs',...(Array.isArray(x.depreciationPools)?['depreciationPools']:[])]){const rows=x[table],columns=[...new Set(rows.flatMap(r=>Object.keys(r)))];x[table]={columns,data:columns.map(k=>{const v=rows.map(r=>r[k]??null),unique=[...new Set(v)];return v.every(x=>typeof x==='string')&&unique.length<v.length/2?{dictionary:unique,indices:v.map(x=>unique.indexOf(x))}:v;})};}x.packed=2;return x;}
+function bpUnpack(d){if(!d?.packed)return bpCopy(d);const x=bpCopy(d);for(const table of ['rows','costs',...(x.depreciationPools&&!Array.isArray(x.depreciationPools)?['depreciationPools']:[])]){const t=x[table];if(x.packed===1)x[table]=t.values.map(values=>Object.fromEntries(t.columns.map((k,i)=>[k,values[i]])));else{const columns=t.data.map(c=>Array.isArray(c)?c:c.indices.map(i=>c.dictionary[i])),n=columns[0]?.length||0;x[table]=Array.from({length:n},(_,i)=>Object.fromEntries(t.columns.map((k,j)=>[k,columns[j][i]])));}}delete x.packed;return x;}
 function bpSerializeState(s){if(!s.businessPlanning)return JSON.stringify(s);const ext={...s.businessPlanning,datasets:s.businessPlanning.datasets.map(bpPack),storageEncoding:1};return JSON.stringify({...s,businessPlanning:ext});}
 function bpDecodeState(s){if(s?.businessPlanning?.storageEncoding){s.businessPlanning.datasets=s.businessPlanning.datasets.map(bpUnpack);delete s.businessPlanning.storageEncoding;}return s;}
