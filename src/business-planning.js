@@ -127,7 +127,7 @@ function bpReportData(p){if(p.status==='확정'){const r=bpCopy(p.snapshot);r.ba
 function bpFromCase(c){
  const model=calculate(c),d={id:uid(),name:c.scenario+' / '+c.name,year:c.year,kind:c.kind==='실적'?'실적':c.kind==='추정'?'전망':'계획',version:'CASE 복사',source:'기존 손익 엔진 · '+c.id,sourceCaseId:c.id,mock:!!c.isDemo,allocation:'revenue',validated:false,rows:[],costs:[]};
  // Preserve calculated allocated costs, but never invent entity or customer information.
- for(const r of model.rows){const p=c.products.find(p=>p.id===r.product);d.rows.push({id:uid(),m:r.m,entity:'법인 미배정',plant:r.site||p?.site||'공장 미배정',customer:'고객 미배정',product:p?.name||r.product,unit:'kg',quantity:r.qty,price:r.qty>0?r.revenue/r.qty:0,unitVariableCost:r.qty>0?r.material/r.qty:0,currency:'KRW',fx:1,costCurrency:'KRW',costFx:1,intercompany:false});}
+ for(const r of model.rows){const p=c.products.find(p=>p.id===r.product);d.rows.push({id:uid(),m:r.m,entity:'법인 미배정',plant:r.site||p?.site||'공장 미배정',customer:'고객 미배정',product:p?.name||r.product,unit:'kg',quantity:r.qty,production:r.production,price:r.qty>0?r.revenue/r.qty:0,unitVariableCost:r.qty>0?r.material/r.qty:0,currency:'KRW',fx:1,costCurrency:'KRW',costFx:1,intercompany:false});}
  // Aggregated cost bridge uses the exact accounting output, without adding its fixed costs twice.
  for(const site of c.sites)for(let m=1;m<=12;m++){const r=model.rows.filter(r=>r.site===site.name&&r.m===m),s=aggregate(r);d.costs.push({id:uid(),m,entity:'법인 미배정',plant:site.name,fixed:s.cogs-s.material,sga:s.sg,depreciation:s.ebitda-s.op,mfgDepreciation:s.mfgDA,sgaDepreciation:s.sgDA,mfgDepMode:'included',sgaDepMode:'included',intercompany:false});}
  bpValidate(d);return d;
