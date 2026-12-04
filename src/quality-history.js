@@ -84,7 +84,7 @@ function qualityFinanceSummary(s){
 }
 function qualityCaptureSnapshot(reason='수동 버전 저장',source='',raw=null,notify=true){
  const key=workspaceStorageKey();
- if(raw===null){if(saveBlocked)throw Error('자동 저장이 중단된 상태에서는 새 버전을 확정할 수 없습니다. 먼저 JSON 백업을 내보내세요.');qualityCheckConflict();raw=JSON.stringify(state);const persisted=localStorage.getItem(key);if(persisted&&persisted!==raw)throw Error('아직 정상 저장되지 않은 입력이 있습니다. 브라우저 저장 상태를 확인한 뒤 버전을 생성하세요.');}
+ if(raw===null){if(saveBlocked)throw Error('자동 저장이 중단된 상태에서는 새 버전을 확정할 수 없습니다. 먼저 JSON 백업을 내보내세요.');qualityCheckConflict();raw=bpSerializeState(state);const persisted=localStorage.getItem(key);if(persisted&&persisted!==raw)throw Error('아직 정상 저장되지 않은 입력이 있습니다. 브라우저 저장 상태를 확인한 뒤 버전을 생성하세요.');}
  if(typeof raw!=='string'||!raw.length)throw Error('버전으로 저장할 입력 데이터가 없습니다.');
  if(raw.length>QUALITY_HISTORY_BUDGET)throw Error('입력 데이터가 브라우저 이력 용량 한도를 초과했습니다. 전체 JSON 백업을 파일로 저장해 주세요.');
  const data=JSON.parse(raw);
@@ -214,9 +214,9 @@ function qualityRestoreVersion(id){
  const key=workspaceStorageKey(),oldState=state;
  try{
   // Atomic canonical write first, state switch second. No partial in-memory restore.
-  const serialized=JSON.stringify({...restored,updated:qualityTimestamp()});
+  const serialized=bpSerializeState({...restored,updated:qualityTimestamp()});
   localStorage.setItem(key,serialized);
-  state=JSON.parse(serialized);
+  state=bpDecodeState(JSON.parse(serialized));
   qualityPersisted.set(key,serialized);
   cache=null;editHistory=[];
   if(!state.cases.some(c=>c.id===state.active))state.active=state.cases[0].id;

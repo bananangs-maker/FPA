@@ -37,7 +37,7 @@ function decisionBridgeScreen(){
    '<p class="decision-footnote">순차대체법: 전체 판매량 규모 → 제품별 판매 구성 → 단가 → 생산·원가·환율·기타 입력 순서로 변수를 교체합니다. 상호작용은 뒤에 적용한 항목에 귀속됩니다. 신규·삭제 제품, 배부 구조 등은 마지막 기타 항목으로 검산합니다.</p>'+
    '<p class="decision-footnote">증감액 합계 검산: '+fmt(result.reconciliation,6)+'원'+(result.warnings.length?' · 기준/비교 CASE 검산 경고 '+result.warnings.length+'건':'')+(result.intermediateWarnings?' · 중간 계산 경고 '+result.intermediateWarnings+'건':'')+'</p>';
  }
- return panel('P&L Bridge · 손익 증감 원인',selectors+'<div class="decision-commands"><button type="button" class="primary" '+(!reference?'disabled':'')+' onclick="decisionRunBridge()">분석 실행</button></div>'+report);
+ return panel('P&L Bridge · 손익 증감 원인','<div class="decision-commands"><button class="primary" onclick="navigate(\'businessPlanning\');bpSet(\'stage\',\'bridge\')">연도·법인·고객사별 손익차이 분석</button></div>'+selectors+'<div class="decision-commands"><button type="button" class="primary" '+(!reference?'disabled':'')+' onclick="decisionRunBridge()">분석 실행</button></div>'+report);
 }
 function decisionRunBridge(){
  try{
