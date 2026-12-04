@@ -9,7 +9,7 @@ function decisionStudio(){
  const tabGroup=(tabs,beta)=>'<div role="presentation" class="decision-tab-group'+(beta?' beta-group':'')+'">'+tabs.map(([key,label])=>
   '<button type="button" role="tab" aria-selected="'+(decisionTab===key)+'" class="'+(decisionTab===key?'active':'')+'" onclick="decisionTab=\''+key+'\';render()">'+label+(beta?' <span class="decision-beta">beta</span>':'')+'</button>'
  ).join('')+'</div>';
- return '<div class="decision-studio"><div class="decision-intro"><strong>경영 분석 스튜디오</strong><p>현재 CASE의 실제 입력을 기반으로 분석합니다. 손익을 분석하고 마감 실적과 잔여월 계획으로 전망을 만들 수 있습니다.</p></div>'+
+ return '<div class="decision-studio">'+
  '<div class="decision-tabs" role="tablist" aria-label="경영 분석 기능">'+tabGroup(mainTabs,false)+tabGroup(betaTabs,true)+'</div>'+
  (decisionTab==='bridge'?decisionBridgeScreen():decisionTab==='bep'?decisionBepScreen():decisionTab==='sensitivity'?decisionSensitivityScreen():decisionTab==='forecast'?forecastToolsMarkup():decisionTab==='goal'?decisionGoalScreen():decisionTab==='scenarios'?decisionComparisonScreen():decisionTab==='report'?decisionReportScreen():decisionAnomalyScreen())+'</div>';
 }
