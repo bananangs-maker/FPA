@@ -40,7 +40,7 @@ function recCommit(next){
  if(saveBlocked)throw Error('저장이 중단되어 있습니다. 백업 복구 후 다시 시도하세요.');
  recValidate(next.reconciliation);const datasets=new Set(next.reconciliation.records.map(r=>r.dataset));for(const c of next.cases)if(datasets.has(c.id)&&!c.sourceSnapshot)c.reconciliationDataset=c.id;if(!validateState(next))throw Error('기존 CASE 검증에 실패했습니다.');
  qualityCheckConflict();qualitySafeBeforeReplacement();next.updated=new Date().toISOString();
- const serialized=JSON.stringify(next);try{localStorage.setItem(workspaceStorageKey(),serialized);}catch(e){if(e?.name==='QuotaExceededError'||/quota/i.test(e?.message||''))throw Error('브라우저 저장 용량이 부족해 반영하지 않았습니다. 기존 데이터는 보존됐습니다. 파일 메뉴에서 JSON 백업을 저장하고 저장 공간을 확인하세요.');throw Error('원천 데이터를 저장하지 못해 반영하지 않았습니다. 기존 데이터는 보존됐습니다. '+e.message);}state=next;cache=null;qualityAfterSave(serialized);
+ const serialized=bpSerializeState(next);try{localStorage.setItem(workspaceStorageKey(),serialized);}catch(e){if(e?.name==='QuotaExceededError'||/quota/i.test(e?.message||''))throw Error('브라우저 저장 용량이 부족해 반영하지 않았습니다. 기존 데이터는 보존됐습니다. 파일 메뉴에서 JSON 백업을 저장하고 저장 공간을 확인하세요.');throw Error('원천 데이터를 저장하지 못해 반영하지 않았습니다. 기존 데이터는 보존됐습니다. '+e.message);}state=next;cache=null;qualityAfterSave(serialized);
 }
 function recEvent(d,type,detail){d.events.push({id:uid(),at:new Date().toISOString(),type,...detail});}
 function recWrite(d,entries,reason,actor='미인증 사용자'){
