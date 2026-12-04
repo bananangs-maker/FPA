@@ -6,7 +6,7 @@ const required=[
  ['선 포인터 감지','function raNearest('],
  ['교차 구간 음영','function raAreas('],
  ['괴리율 히트맵','function raHeatmap('],
- ['경영 분석 UI','경영 분석 스튜디오'],
+ ['경영 분석 UI','경영 분석 기능'],
  ['손익 증감 분석','function buildProfitBridge('],
  ['BEP 엔진','function buildBreakEven('],
  ['월별 이상치 탐지','function decisionAnomalyCandidates('],
