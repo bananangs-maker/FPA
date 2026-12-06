@@ -45,9 +45,10 @@ function bpDepPoolResult(d,c,p){
  if(!reason){let rest=p.amount;rows.forEach((r,i)=>{const amount=i===rows.length-1?rest:p.amount*values[i]/denominator;shares.set(r.id,amount);rest-=amount;});}
  const allocated=bpSum([...shares.values()]);return {pool:p,cost:c,rows,shares,denominator,allocated,unallocated:p.amount-allocated,reason};
 }
-function bpDepAudit(d){
+function bpDepAudit(d,selectedKind=''){
  const results=[],issues=[],pools=d.depreciationPools||[],costs=d.costs.filter(bpDepConfigured);let input=0,registered=0,allocated=0,unallocated=0;
  for(const c of costs)for(const [kind,total] of [['mfg',c.mfgDepreciation],['admin',c.sgaDepreciation]]){
+  if(selectedKind&&kind!==selectedKind)continue;
   input+=total;const group=pools.filter(p=>p.costId===c.id&&p.kind===kind),sum=bpSum(group.map(p=>p.amount));registered+=sum;unallocated+=total-sum;
   if(Math.abs(total-sum)>.001)issues.push(c.plant+' '+c.m+'월 '+(kind==='mfg'?'제조':'관리')+' 배부 항목 미등록 '+fmt(total-sum)+'원');
   for(const p of group){const r=bpDepPoolResult(d,c,p);results.push(r);allocated+=r.allocated;unallocated+=r.unallocated;if(r.reason)issues.push((p.name||c.plant)+' '+c.m+'월: '+r.reason);}
@@ -55,12 +56,27 @@ function bpDepAudit(d){
  const legacy=d.costs.filter(c=>!bpDepConfigured(c)&&c.depreciation>0);
  return {results,issues,input,registered,allocated,unallocated,unclassified:bpSum(legacy.map(c=>c.depreciation)),unclassifiedCount:legacy.length,reconciliation:input-allocated-unallocated,complete:issues.length===0&&legacy.length===0};
 }
-function bpDepSignature(d){
+function bpDepSignature(d,kind=''){
  // Approval covers the cost classification and attribution rules; driver value edits recalculate using the same approved rule.
- const raw=JSON.stringify([d.costs.map(c=>[c.id,c.m,c.entity,c.plant,c.intercompany,c.mfgDepreciation,c.sgaDepreciation,c.mfgDepMode,c.sgaDepMode]),(d.depreciationPools||[]).map(p=>[p.id,p.costId,p.kind,p.amount,p.scope,p.basis,p.product||'',p.customer||'']),d.rows.map(r=>[r.id,r.m,r.entity,r.plant,r.customer,r.product,r.unit,r.intercompany])]);let a=2166136261,b=5381;for(let i=0;i<raw.length;i++){a=Math.imul(a^raw.charCodeAt(i),16777619);b=Math.imul(b,33)^raw.charCodeAt(i);}return (a>>>0).toString(16)+'-'+(b>>>0).toString(16);
+ const raw=JSON.stringify([d.costs.map(c=>[c.id,c.m,c.entity,c.plant,c.intercompany,...(kind?[c[kind==='mfg'?'mfgDepreciation':'sgaDepreciation'],c[kind==='mfg'?'mfgDepMode':'sgaDepMode']]:[c.mfgDepreciation,c.sgaDepreciation,c.mfgDepMode,c.sgaDepMode])]),(d.depreciationPools||[]).filter(p=>!kind||p.kind===kind).map(p=>[p.id,p.costId,p.kind,p.amount,p.scope,p.basis,p.product||'',p.customer||'']),d.rows.map(r=>[r.id,r.m,r.entity,r.plant,r.customer,r.product,r.unit,r.intercompany])]);let a=2166136261,b=5381;for(let i=0;i<raw.length;i++){a=Math.imul(a^raw.charCodeAt(i),16777619);b=Math.imul(b,33)^raw.charCodeAt(i);}return (a>>>0).toString(16)+'-'+(b>>>0).toString(16);
 }
-function bpDepApproved(d){return !!d.depreciationApproval&&d.depreciationApproval===bpDepSignature(d);}
-function bpDepApprove(d){bpDepValidate(d);const a=bpDepAudit(d);if(!a.complete||Math.abs(a.unallocated)>.001)throw Error(a.issues[0]||'합산 감가상각비를 제조·관리로 구분하세요.');d.depreciationApproval=bpDepSignature(d);d.depreciationApprovedAt=new Date().toISOString();return a;}
+function bpDepApproved(d,kind=''){
+ if(d.depreciationApproval&&d.depreciationApproval===bpDepSignature(d))return true;
+ if(kind)return !!d.depreciationApprovals?.[kind]&&d.depreciationApprovals[kind].signature===bpDepSignature(d,kind);
+ return ['mfg','admin'].every(k=>bpDepApproved(d,k));
+}
+function bpDepPreserveApprovals(d){
+ if(!d.depreciationApproval||d.depreciationApproval!==bpDepSignature(d))return;
+ d.depreciationApprovals=Object.fromEntries(['mfg','admin'].map(kind=>[kind,{signature:bpDepSignature(d,kind),at:d.depreciationApprovedAt||''}]));
+}
+function bpDepApprove(d,kind=''){
+ if(kind&&!['mfg','admin'].includes(kind))throw Error('감가상각 구분을 확인하세요.');
+ bpDepValidate(d);const a=bpDepAudit(d,kind);if(!a.complete||Math.abs(a.unallocated)>.001)throw Error(a.issues[0]||'합산 감가상각비를 제조·관리로 구분하세요.');
+ const at=new Date().toISOString();
+ if(kind){d.depreciationApprovals=d.depreciationApprovals||{};d.depreciationApprovals[kind]={signature:bpDepSignature(d,kind),at};}
+ else {d.depreciationApproval=bpDepSignature(d);d.depreciationApprovedAt=at;}
+ return a;
+}
 function bpDepExpense(d,scope,kind,approved=null){
  if(approved===null)approved=bpDepApproved(d);const costs=bpCostRows(d,scope),detail=!!(scope.customer||scope.product),selectedIds=new Set(bpRows(d,scope).map(r=>r.id));
  if(!detail)return bpStrict(costs.map(c=>bpDepParts(c)[kind==='mfg'?'fixed':'sga']));
